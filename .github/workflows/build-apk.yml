@@ -31,9 +31,15 @@ jobs:
 
       - name: Fix conflicting settings files
         run: |
-          # حذف فایل قدیمی که باعث تداخل می‌شود
           if [ -f android/settings.gradle ] && [ -f android/settings.gradle.kts ]; then
-            rm android/settings.gradle
+            rm -f android/settings.gradle
+          fi
+
+      - name: Upgrade Gradle version
+        run: |
+          # افزایش نسخه Gradle به ۸.۹
+          if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-all.zip|' android/gradle/wrapper/gradle-wrapper.properties
           fi
 
       - name: Restore custom AndroidManifest
@@ -77,7 +83,6 @@ jobs:
 
       - name: Disable minify and set package name
         run: |
-          # خاموش کردن minify که باعث خطای R8 شده
           if [ -f android/app/build.gradle.kts ]; then
             sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' android/app/build.gradle.kts || true
             sed -i 's/isShrinkResources = true/isShrinkResources = false/' android/app/build.gradle.kts || true
@@ -88,7 +93,6 @@ jobs:
             sed -i 's/compileSdk = .*/compileSdk = 35/' android/app/build.gradle.kts || true
           fi
 
-          # اگر فایل groovy بود
           if [ -f android/app/build.gradle ]; then
             sed -i 's/minifyEnabled true/minifyEnabled false/' android/app/build.gradle || true
             sed -i 's/shrinkResources true/shrinkResources false/' android/app/build.gradle || true
