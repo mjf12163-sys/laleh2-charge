@@ -29,20 +29,56 @@ jobs:
       - name: Generate Android platform files
         run: flutter create . --project-name laleh2_charge --org com.laleh2 --platforms=android --overwrite
 
-      - name: Fix conflicting settings files
+      - name: Fix settings conflict + upgrade Gradle
         run: |
           if [ -f android/settings.gradle ] && [ -f android/settings.gradle.kts ]; then
             rm -f android/settings.gradle
           fi
-
-      - name: Upgrade Gradle version
-        run: |
-          # افزایش نسخه Gradle به ۸.۹
           if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
             sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-all.zip|' android/gradle/wrapper/gradle-wrapper.properties
           fi
 
-      - name: Restore custom AndroidManifest
+      - name: Force disable minify (strong method)
+        run: |
+          # برای فایل kotlin
+          if [ -f android/app/build.gradle.kts ]; then
+            # کل بخش buildTypes را بازنویسی می‌کنیم
+            python3 - << 'PY'
+          import re
+          with open("android/app/build.gradle.kts", "r") as f:
+              content = f.read()
+          
+          # خاموش کردن minify و shrink
+          content = re.sub(r'isMinifyEnabled\s*=\s*true', 'isMinifyEnabled = false', content)
+          content = re.sub(r'isShrinkResources\s*=\s*true', 'isShrinkResources = false', content)
+          content = re.sub(r'minifyEnabled\s*=\s*true', 'minifyEnabled = false', content)
+          content = re.sub(r'shrinkResources\s*=\s*true', 'shrinkResources = false', content)
+          
+          # تنظیم package
+          content = re.sub(r'namespace\s*=\s*"[^"]*"', 'namespace = "com.laleh2.charge"', content)
+          content = re.sub(r'applicationId\s*=\s*"[^"]*"', 'applicationId = "com.laleh2.charge"', content)
+          content = re.sub(r'minSdk\s*=\s*\d+', 'minSdk = 24', content)
+          content = re.sub(r'targetSdk\s*=\s*\d+', 'targetSdk = 35', content)
+          content = re.sub(r'compileSdk\s*=\s*\d+', 'compileSdk = 35', content)
+          
+          with open("android/app/build.gradle.kts", "w") as f:
+              f.write(content)
+          print("Updated build.gradle.kts")
+          PY
+          fi
+          
+          # برای فایل groovy
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/minifyEnabled true/minifyEnabled false/g' android/app/build.gradle
+            sed -i 's/shrinkResources true/shrinkResources false/g' android/app/build.gradle
+            sed -i 's/minifyEnabled = true/minifyEnabled = false/g' android/app/build.gradle
+            sed -i 's/shrinkResources = true/shrinkResources = false/g' android/app/build.gradle
+          fi
+          
+          echo "===== Current build.gradle content (release part) ====="
+          grep -A 20 "buildTypes" android/app/build.gradle* || true
+
+      - name: Restore AndroidManifest
         run: |
           cat > android/app/src/main/AndroidManifest.xml << 'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -81,28 +117,11 @@ jobs:
           </manifest>
           EOF
 
-      - name: Disable minify and set package name
-        run: |
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' android/app/build.gradle.kts || true
-            sed -i 's/isShrinkResources = true/isShrinkResources = false/' android/app/build.gradle.kts || true
-            sed -i 's/namespace = .*/namespace = "com.laleh2.charge"/' android/app/build.gradle.kts || true
-            sed -i 's/applicationId = .*/applicationId = "com.laleh2.charge"/' android/app/build.gradle.kts || true
-            sed -i 's/minSdk = .*/minSdk = 24/' android/app/build.gradle.kts || true
-            sed -i 's/targetSdk = .*/targetSdk = 35/' android/app/build.gradle.kts || true
-            sed -i 's/compileSdk = .*/compileSdk = 35/' android/app/build.gradle.kts || true
-          fi
-
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/minifyEnabled true/minifyEnabled false/' android/app/build.gradle || true
-            sed -i 's/shrinkResources true/shrinkResources false/' android/app/build.gradle || true
-          fi
-
       - name: Get packages
         run: flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release --no-tree-shake-icons
+        run: flutter build apk --release --no-tree-shake-icons --no-shrink
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
