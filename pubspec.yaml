@@ -1,0 +1,54 @@
+name: laleh2_charge
+description: مدیریت شارژ و هزینه‌های مجتمع مسکونی لاله ۲ (قابل توسعه برای چند مجتمع)
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State Management
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # Local Database
+  sqflite: ^2.3.2
+  path: ^1.9.0
+  path_provider: ^2.1.2
+
+  # UI & Utils
+  intl: ^0.19.0
+  persian_datetime_picker: ^2.7.0
+  cupertino_icons: ^1.0.6
+  google_fonts: ^6.1.0
+  flutter_svg: ^2.0.10+1
+
+  # PDF & Print & Image export
+  pdf: ^3.10.8
+  printing: ^5.12.0
+  share_plus: ^7.2.2
+  screenshot: ^3.0.0
+
+  # Helpers
+  collection: ^1.18.0
+  equatable: ^2.0.5
+  uuid: ^4.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  riverpod_generator: ^2.4.0
+  custom_lint: ^0.6.2
+  riverpod_lint: ^2.3.10
+
+flutter:
+  uses-material-design: true
+  assets:
+    # - assets/images/
