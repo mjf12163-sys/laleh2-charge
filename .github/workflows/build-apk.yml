@@ -29,9 +29,15 @@ jobs:
       - name: Generate Android platform files
         run: flutter create . --project-name laleh2_charge --org com.laleh2 --platforms=android --overwrite
 
+      - name: Fix conflicting settings files
+        run: |
+          # حذف فایل قدیمی که باعث تداخل می‌شود
+          if [ -f android/settings.gradle ] && [ -f android/settings.gradle.kts ]; then
+            rm android/settings.gradle
+          fi
+
       - name: Restore custom AndroidManifest
         run: |
-          mkdir -p android/app/src/main
           cat > android/app/src/main/AndroidManifest.xml << 'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <application
@@ -69,14 +75,23 @@ jobs:
           </manifest>
           EOF
 
-      - name: Fix build.gradle settings
+      - name: Disable minify and set package name
         run: |
+          # خاموش کردن minify که باعث خطای R8 شده
           if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' android/app/build.gradle.kts || true
+            sed -i 's/isShrinkResources = true/isShrinkResources = false/' android/app/build.gradle.kts || true
             sed -i 's/namespace = .*/namespace = "com.laleh2.charge"/' android/app/build.gradle.kts || true
             sed -i 's/applicationId = .*/applicationId = "com.laleh2.charge"/' android/app/build.gradle.kts || true
             sed -i 's/minSdk = .*/minSdk = 24/' android/app/build.gradle.kts || true
             sed -i 's/targetSdk = .*/targetSdk = 35/' android/app/build.gradle.kts || true
             sed -i 's/compileSdk = .*/compileSdk = 35/' android/app/build.gradle.kts || true
+          fi
+
+          # اگر فایل groovy بود
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/minifyEnabled true/minifyEnabled false/' android/app/build.gradle || true
+            sed -i 's/shrinkResources true/shrinkResources false/' android/app/build.gradle || true
           fi
 
       - name: Get packages
